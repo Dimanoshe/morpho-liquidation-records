@@ -1,0 +1,28 @@
+# Morpho Liquidation Episode Records
+
+A shared, open dataset of liquidation-episode records across Morpho markets on multiple chains. The goal is to build a comparable, reproducible record of how liquidations unfold — seizure size, collateral disposal routes, pool depth relative to the bonus line, and price recovery — so that researchers and protocol contributors can study liquidation dynamics across chains side by side. Base chain data is contributed by one collaborator; Arbitrum and Ethereum data by another; all records follow the same schema defined in [SCHEMA.md](SCHEMA.md).
+
+## How to contribute
+
+1. Read [SCHEMA.md](SCHEMA.md) carefully, paying attention to the method notes.
+2. Prepare one CSV file per market per chain. The file must have a header row exactly matching the field names in SCHEMA.md, in the same order as [data/TEMPLATE.csv](data/TEMPLATE.csv).
+3. Place the file under `data/<chain>/` (e.g. `data/base/wsteth-usdc.csv`).
+4. Open a pull request with a short description of the market, the date range covered, and the reference price source used.
+
+## Data directories
+
+| Path | Chain |
+|---|---|
+| `data/base/` | Base |
+| `data/arbitrum/` | Arbitrum One |
+| `data/ethereum/` | Ethereum mainnet |
+| `data/rwa-oracle-gaps/` | Cross-chain RWA oracle gap observations |
+
+## Contributors
+
+- [Contributor A — Base] <!-- replace with forum handle or GitHub username -->
+- [Contributor B — Arbitrum / Ethereum] <!-- replace with forum handle or GitHub username -->
+
+## Licence
+
+Data files (`data/`) are released under [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE). Any code in this repository is released under the [MIT License](LICENSE).
