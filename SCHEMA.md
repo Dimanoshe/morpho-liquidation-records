@@ -1,4 +1,6 @@
-# Morpho Liquidation Episode Record Schema
+# Morpho Liquidation Episode Record Schema — v0.2
+
+**Changelog:** v0.2 — depth timing rule: measure at the block before the first liquidation (@Dimanoshe).
 
 One row per liquidation episode. An episode is a sequence of liquidation transactions in the same market, where no two consecutive transactions are separated by more than `gap_minutes` (default 15).
 
@@ -25,7 +27,8 @@ One row per liquidation episode. An episode is a sequence of liquidation transac
 | `offpool_price_vs_ref_pct` | Off-pool sale price as a percentage of the reference price at episode start; blank if no off-pool sales | % — e.g. `99.2` |
 | `pledged_back_usd` | Seized collateral re-deposited as collateral rather than sold; 0 if none observed | USD |
 | `peak_discount_1k_pct` | Largest observed discount on a $1 000 collateral sale versus the reference price during the episode | % — positive means selling below reference |
-| `depth_to_bonus_usd` | On-chain pool depth (USD) from the reference price down to reference × (1 − sell_incentive_pts/100); measures whether pools can absorb a sale at or above the bonus threshold | USD |
+| `depth_to_bonus_usd` | On-chain pool depth (USD) from the reference price down to reference × (1 − sell_incentive_pts/100); measured at the block immediately before the episode's first liquidation, so post-shock pool drain does not make the episode look worse than it was | USD |
+| `depth_measured_at_utc` | Timestamp of the depth measurement (block immediately before the episode's first liquidation) | ISO 8601 UTC datetime |
 | `clears` | Whether `depth_to_bonus_usd` ≥ `max_single_seizure_usd`; a rough indicator that a rational liquidator could have sold the largest single seizure without exceeding the bonus | boolean — `true` / `false` |
 | `reference_price_source` | Data source and resolution used as the reference price | string — e.g. `Coinbase 1-minute candles` |
 | `recovery_status` | Whether the collateral price recovered above the liquidation threshold after the episode | `recovered` / `not_recovered` / `unknown` |
@@ -37,7 +40,7 @@ One row per liquidation episode. An episode is a sequence of liquidation transac
 
 **Episode splitting.** Transactions are grouped into episodes by inactivity gap. The default gap is 15 minutes; 5 and 60 minutes are also permitted and must be recorded in `gap_minutes`. When comparing episodes across contributors, verify that `gap_minutes` values match.
 
-**Depth measurement.** `depth_to_bonus_usd` measures on-chain pool depth from the reference price down to the bonus line (reference × (1 − sell_incentive_pts/100)). It is compared against `max_single_seizure_usd` — the largest single seizure — not the episode total, because a liquidator cannot usually aggregate the entire episode into one sell order.
+**Depth measurement.** `depth_to_bonus_usd` measures on-chain pool depth from the reference price down to the bonus line (reference × (1 − sell_incentive_pts/100)). It is compared against `max_single_seizure_usd` — the largest single seizure — not the episode total, because a liquidator cannot usually aggregate the entire episode into one sell order. Depth is measured just before the first liquidation of the episode. Pools typically recovered within 1–20 minutes after a shock in the Base cbXRP sample, so later readings understate available depth.
 
 **Sales split by venue and timing.** Seized collateral is recorded in four non-overlapping buckets: sold into pools in the same transaction (`sold_pools_same_tx_usd`), sold into pools later (`sold_pools_later_usd`), disposed of off-pool in the same transaction (`sold_offpool_same_tx_usd`), and re-pledged (`pledged_back_usd`). These buckets should sum to `seized_usd` minus any retained or untracked collateral.
 
