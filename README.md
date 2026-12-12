@@ -18,6 +18,7 @@ A shared, open dataset of liquidation-episode records across Morpho markets on m
 | `data/arbitrum/` | Arbitrum One |
 | `data/ethereum/` | Ethereum mainnet |
 | `data/rwa-oracle-gaps/` | Cross-chain RWA oracle gap observations |
+| `data/oracle-vs-pool/` | Pool price vs market oracle, per minute and per day (own format, see its README) |
 
 ## Contributors
 
