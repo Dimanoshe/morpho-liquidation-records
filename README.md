@@ -26,6 +26,7 @@ A shared, open dataset of liquidation-episode records across Morpho markets on m
 - @Dimanoshe (Morpho forum) — Base
 - @mat (Morpho forum) · [matsblocknode1957-oss](https://github.com/matsblocknode1957-oss) (FintechCheck) — Arbitrum, Ethereum, RWA oracle gaps
 - @9992D (SigmaLabs) — Base pool price vs market oracle
+- @Darkjacob (Morpho forum) · [wuhuplus-svg](https://github.com/wuhuplus-svg) — Base B20 RWA oracle gaps and NYSE closure baselines
 
 ## Licence
 
