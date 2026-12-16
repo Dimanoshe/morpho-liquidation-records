@@ -20,6 +20,7 @@ A shared, open dataset of liquidation-episode records across Morpho markets on m
 | `data/rwa-oracle-gaps/` | Cross-chain RWA oracle gap observations |
 | `data/resupply/` | Per-transaction rows behind `pledged_back_usd` and off-pool refinances (own format, see its README) |
 | `data/oracle-vs-pool/` | Pool price vs market oracle, per minute and per day (own format, see its README) |
+| `data/redemption-exits/` | Market readings at fixed blocks around a collateral maturity or redemption, where debt closes without a liquidation (own format, see its README) |
 
 ## Contributors
 
