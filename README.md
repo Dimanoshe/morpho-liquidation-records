@@ -21,12 +21,13 @@ A shared, open dataset of liquidation-episode records across Morpho markets on m
 | `data/resupply/` | Per-transaction rows behind `pledged_back_usd` and off-pool refinances (own format, see its README) |
 | `data/oracle-vs-pool/` | Pool price vs market oracle, per minute and per day, with the oracle the market could read for 2–6 Dec 2026 (own format, see its README) |
 | `data/redemption-exits/` | Market readings at fixed blocks around a collateral maturity or redemption, where debt closes without a liquidation (own format, see its README) |
+| `data/liquidator-frontier-2026-12-04/` | cbBTC/USDC on Base, 4 Dec 2026: liquidations, realised slippage, the oracle's readable clock and the pause test behind *The Liquidator's Frontier* §8 (own format, see its README) |
 
 ## Contributors
 
 - @Dimanoshe (Morpho forum) — Base
 - @mat (Morpho forum) · [matsblocknode1957-oss](https://github.com/matsblocknode1957-oss) (FintechCheck) — Arbitrum, Ethereum, RWA oracle gaps
-- @9992D (SigmaLabs) — Base pool price vs market oracle
+- @9992D (SigmaLabs) — Base pool price vs market oracle, 4 Dec 2026 tables from *The Liquidator's Frontier*
 - @Darkjacob (Morpho forum) · [wuhuplus-svg](https://github.com/wuhuplus-svg) — Base B20 RWA oracle gaps and NYSE closure baselines
 
 ## Licence
