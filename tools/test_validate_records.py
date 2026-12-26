@@ -109,6 +109,8 @@ class CellTest(unittest.TestCase):
             "one transaction": at(GOOD["episode_start_utc"])
             | {"liquidation_count": "1", "max_single_seizure_usd": "1000.00"},
             "blank notes": {"notes": " "},
+            "listed": {"listed": "true", "listed_as_of": "2026-12-26"},
+            "not listed": {"listed": "false", "listed_as_of": "2026-12-26"},
         }
         for case, changes in cases.items():
             with self.subTest(case=case):
@@ -128,6 +130,8 @@ class CellTest(unittest.TestCase):
             "depth_measured_at_utc": "2026-11-08T21:48:03+04:00",
             "observed_until_utc": "2026-11-09T00:58:00+0000",
             "clears": "yes",
+            "listed": "True",
+            "listed_as_of": "20261226",
         }
         for name, value in cases.items():
             with self.subTest(name=name):
@@ -137,6 +141,10 @@ class CellTest(unittest.TestCase):
     def test_impossible_time(self) -> None:
         [problem] = problems(episode_end_utc="2026-13-08T21:57:23Z")
         self.assertIn("episode_end_utc: not like", problem)
+
+    def test_impossible_date(self) -> None:
+        [problem] = problems(listed="true", listed_as_of="2026-02-29")
+        self.assertIn("listed_as_of: not like", problem)
 
 
 class RowTest(unittest.TestCase):
@@ -164,6 +172,8 @@ class RowTest(unittest.TestCase):
             "blank unless recovered": {"recovered_within_min": "3"},
             "needed when not_recovered": {"observed_until_utc": ""},
             "before episode_end": {"observed_until_utc": "2026-11-08T21:50:00Z"},
+            "listed_as_of needed": {"listed": "false"},
+            "listed needed": {"listed_as_of": "2026-12-26"},
         }
         for expected, changes in cases.items():
             with self.subTest(expected=expected):
@@ -210,6 +220,28 @@ class FileTest(unittest.TestCase):
             with self.subTest(expected=expected), csv_file(text) as path:
                 [problem] = vr.validate(path)
                 self.assertIn(expected, problem)
+
+    def test_header_without_optional_columns(self) -> None:
+        required = [name for name in vr.FIELDS if name not in vr.OPTIONAL]
+        header, row = ",".join(required), ",".join(GOOD[name] for name in required)
+        with csv_file(f"{header}\n{row}\n") as path:
+            self.assertEqual(list(vr.validate(path)), [])
+        with csv_file(f"{header}\n{row},true,2026-12-26\n") as path:
+            [problem] = vr.validate(path)
+        self.assertIn(":2: wrong number of cells", problem)
+
+    def test_bad_headers(self) -> None:
+        required = [name for name in vr.FIELDS if name not in vr.OPTIONAL]
+        cases = {
+            "empty file": [],
+            "listed alone": [*required, "listed"],
+            "listed_as_of alone": [*required, "listed_as_of"],
+            "swapped": [*required, "listed_as_of", "listed"],
+        }
+        for case, header in cases.items():
+            with self.subTest(case=case), csv_file(",".join(header)) as path:
+                [problem] = vr.validate(path)
+                self.assertIn(":1: header differs", problem)
 
     def test_blank_lines_pass(self) -> None:
         with csv_file(table(GOOD) + "\r\n\r\n") as path:

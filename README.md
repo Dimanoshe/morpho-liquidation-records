@@ -4,8 +4,8 @@ A shared, open dataset of liquidation-episode records across Morpho markets on m
 
 ## How to contribute
 
-1. Read [SCHEMA.md](SCHEMA.md) (v0.3) carefully, paying attention to the method notes and field conventions.
-2. Prepare one CSV file per market per chain. The file must have a header row exactly matching the field names in SCHEMA.md, in the same order as [data/TEMPLATE.csv](data/TEMPLATE.csv).
+1. Read [SCHEMA.md](SCHEMA.md) (v0.4) carefully, paying attention to the method notes and field conventions.
+2. Prepare one CSV file per market per chain. The file must have a header row exactly matching the field names in SCHEMA.md, in the same order as [data/TEMPLATE.csv](data/TEMPLATE.csv); the last two (`listed`, `listed_as_of`) are optional, both or neither.
 3. Place the file under `data/<chain>/` (e.g. `data/base/wsteth-usdc.csv`).
 4. Check it: `python tools/validate_records.py data/<chain>/<file>.csv` (Python 3.10+, no dependencies). No output means the file is fine.
 5. Open a pull request with a short description of the market, the date range covered, and the reference price source used.
