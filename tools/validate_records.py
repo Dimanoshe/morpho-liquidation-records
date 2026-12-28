@@ -9,7 +9,7 @@ import csv
 import re
 import sys
 from collections.abc import Callable, Iterator, Mapping
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from itertools import pairwise
 from pathlib import Path
@@ -31,6 +31,7 @@ OTHER_FORMATS: Final = frozenset(
 NUMBER: Final = re.compile(r"-?[0-9]+(\.[0-9]+)?")
 COUNT: Final = re.compile(r"[1-9][0-9]*")
 UTC_TIME: Final = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|\+00:00)", re.ASCII)
+DATE: Final = re.compile(r"\d{4}-\d\d-\d\d", re.ASCII)
 # sales and seizures are priced at different minutes
 SLACK: Final = Decimal("1.01")
 
@@ -72,6 +73,17 @@ def _utc(value: str) -> str | None:
     try:
         _time(value)
     except ValueError:  # month 13 and the like
+        return problem
+    return None
+
+
+def _date(value: str) -> str | None:
+    problem = f"not like 2026-12-26: {value!r}"
+    if not DATE.fullmatch(value):  # 3.11+ also takes 20261226
+        return problem
+    try:
+        date.fromisoformat(value)
+    except ValueError:
         return problem
     return None
 
@@ -120,7 +132,12 @@ FIELDS: Final[Mapping[str, Check]] = {
     "recovered_within_min": _optional(_amount),
     "observed_until_utc": _optional(_utc),
     "notes": _free_text,
+    "listed": _optional(_one_of("true", "false")),
+    "listed_as_of": _optional(_date),
 }
+# since v0.4, a file has both or neither
+OPTIONAL: Final = ("listed", "listed_as_of")
+HEADERS: Final = (list(FIELDS), [name for name in FIELDS if name not in OPTIONAL])
 
 BUCKETS: Final = (
     "sold_pools_same_tx_usd",
@@ -184,8 +201,15 @@ def _recovery(row: Mapping[str, str]) -> Iterator[str]:
         yield "observed_until_utc before episode_end_utc"
 
 
+def _listing(row: Mapping[str, str]) -> Iterator[str]:
+    if row["listed"] and not row["listed_as_of"]:
+        yield "listed_as_of needed when listed is set"
+    if row["listed_as_of"] and not row["listed"]:
+        yield "listed needed when listed_as_of is set"
+
+
 # cross-field rules; they run on rows whose cells are valid
-RULES: Final = (_timing, _money, _recovery)
+RULES: Final = (_timing, _money, _recovery, _listing)
 
 
 def _problems(row: Mapping[str, str]) -> list[str]:
@@ -222,16 +246,17 @@ def _file_problems(file: TextIO, chain: str | None) -> Iterator[tuple[int, str]]
     reader = csv.reader(file, strict=True)
     spans: list[_Span] = []
     try:
-        if next(reader, None) != list(FIELDS):
+        header = next(reader, [])
+        if header not in HEADERS:
             yield 1, f"header differs from {TEMPLATE.name}"
             return
         for cells in reader:
             if not cells:  # blank line
                 continue
-            if len(cells) != len(FIELDS):
+            if len(cells) != len(header):
                 yield reader.line_num, "wrong number of cells"
                 continue
-            row = dict(zip(FIELDS, cells, strict=True))
+            row = dict.fromkeys(OPTIONAL, "") | dict(zip(header, cells, strict=True))
             problems = _problems(row)
             if not problems and chain and row["chain"] != chain:
                 problems.append(
