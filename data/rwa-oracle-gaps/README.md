@@ -17,6 +17,9 @@ Signed gap between where tokenised stocks and gold trade on-chain and the oracle
 | `susdat-strc-hourly.csv` | Hourly (~300-block) Ethereum Mainnet `sUSDat` / `STRConPriceOracle` / Curve `sUSDat/USDC` / Morpho oracle & Nasdaq `STRC` extended-hours series (`26,545,882`–`26,697,682`, 3–24 Dec 2026, 507 rows, covering both `100 bps` and live `300 bps` regimes) |
 | `strc-closure-gaps.csv` | 77 Nasdaq `STRC` weekend & holiday close-to-reopen gaps from IPO through 22 Dec 2026 (`2025-07-30`–`2026-12-22`) |
 | `strc-closure-summary.csv` | `STRC` close-to-reopen distribution summary including counts beyond `100 bps`, `300 bps`, and `420 bps` |
+| `x-layer-readings.csv` | Every 15 minutes from 20 Nov 2026 00:00 UTC to 26 Dec 2026 23:45 UTC (17,760 rows): xStocks `wSPYx`, `wQQQx`, `wNVDAx`, `wSPCXx`, `wTSLAx` on X Layer, against the Chainlink feeds their Morpho markets read |
+| `x-layer-daily.csv` | One row per X Layer asset per UTC day (185 rows), same columns as `base-daily.csv` |
+| `export_xlayer_gaps.py` | Rebuilds both X Layer files from an archive RPC given in `XLAYER_RPC_URL` |
 
 ## Columns
 
@@ -28,6 +31,30 @@ NYSE closure gaps: `asset`, `close_date`, `reopen_date`, `closed_days`, `close_u
 
 Ethereum `sUSDat`/`STRC` hourly (`susdat-strc-hourly.csv`): starts with the same 10 columns as `base-readings.csv` (`chain`, `asset`, `reading_utc`, `token_price_usd`, `oracle_usd`, `oracle_feed`, `gap_pct`, `oracle_age_s`, `oracle_frozen`, `market_open`), followed by `block`, `us_session`, `strcon_oracle_ok`, `strcon_oracle_err`, `morpho_oracles_ok`, `last_live_oracle_usd`, `gap_vs_last_oracle_pct`, `curve_ema_usd`, `deviation_bps_limit`, `feed_dev_bps_ceil`, `primary_calc_usd`, `reference_api_usd`, `reference_age_s`, `ref_vs_prim_pct`, `s_value`, `prim_implied_strc_usd`, `ref_implied_strc_usd`, `chainlink_strc_usd`, `chainlink_strc_age_s`, `nasdaq_strc_bar_utc`, `nasdaq_strc_bar_age_s`, `nasdaq_strc_close_usd`, `nasdaq_vs_prim_pct`, and `nasdaq_vs_ref_pct`. When `STRConPriceOracle.getPrice()` reverts (`strcon_oracle_ok = false`), `oracle_usd` and `gap_pct` are blank; `last_live_oracle_usd` and `gap_vs_last_oracle_pct` carry forward the last non-reverting `sUSDat` NAV reading so secondary-market Curve discounts remain measurable during oracle halts.
 
+X Layer readings (`x-layer-readings.csv`): the same 10 columns as `base-readings.csv`, followed by `block`, `marketclock_regime`, `lltv_pct` (the Morpho market's LLTV) and `sigma_star_pct` (σ\* = 1 − 1/LIF). `marketclock_regime` is the value of `regime(token)` on the `MarketClock` contract at that block:
+
+| Value | Meaning |
+|---|---|
+| `UNKNOWN` | the token was not registered yet, or the last update is too old |
+| `CLOSED` | the issuer takes no orders to create or redeem the token, or has halted it |
+| `OVERNIGHT` | overnight session, with a lower order limit |
+| `EXTENDED` | pre-market or after-hours session |
+| `MARKET` | regular session |
+
+## X Layer markets
+
+All five markets lend `USDC` on Morpho Blue (`0xeb00C490E888286357dC5B0a35D37D9260D11Ab5`). Each market's oracle reads the one Chainlink feed listed here.
+
+| Asset | Morpho market | LLTV | σ\* | Chainlink feed | Pool (Uniswap v3, 0.05%) |
+|---|---|---|---|---|---|
+| `wSPYx` | `0xdfd1a7454eb7ae5dbbd4399f35e0207255ab479b3ceaf42cd6ec5cf2cbb8ddcc` | 86% | 4.2% | `0xFf1Ad069D1500970e5f0e5375b011C24EA819950` | `0x07c40850d14064d20eb0afdef9574675392f2c11` (`USDG`) |
+| `wQQQx` | `0x0c852bb690ec939c27ca6771de584d47e97b47a4a988526a739821fc529da9c2` | 86% | 4.2% | `0x70149e006a03dF3739B8C37E4d80145Dea4c09F6` | `0x2bd90724ffc80ba22ec7af8cfd2b4b51ff395b04` (`USDC`) |
+| `wNVDAx` | `0x0c19a193032b01e2ecee6a0a35e9be9a905a78c52f24a56c6a2f64bd2e0b5601` | 77% | 6.9% | `0x761FE3B4C1043862bB0c53F5fAAe19F159F6b303` | `0x2a2b11730c2b6d99a58034a869dd810d7300a7b2` (`USDG`) |
+| `wSPCXx` | `0x97ea32e1a52fc99d2a6beb5659ffccb38f5cfc14286de3ca90f09cdfb3814ccf` | 62.5% | 11.25% | `0x54494E6Fb9eF83C18df10326cDb5b046E3D54Bd0` | `0x535aabfaf9a6fbc1a04317b98885706dc6bf1650` (`USDG`) |
+| `wTSLAx` | `0x4c9f59cd117fa58cc1e708deee2dd9ef08bdb537f870b1e61e5cfa2419a11445` | 77% | 6.9% | `0xf35fE36ad2A24e8197A048135b3d1787b5665AB9` | `0x6a58944eed3d2074e137eb4e94b302fe4af247a6` (`USDC`) |
+
+Three more xStock markets on X Layer hold collateral: `wGOOGLx`, `wAAPLx` and `wCRCLx`. They are left out because the deepest pool of each is not against a stablecoin (`wSPYx`, `wSPYx` and `xBTC`).
+
 ## Method and caveats
 
 - **Arbitrum token price:** volume-weighted median across every issuer's token for the asset, from CoinMarketCap's RWA quotes. Perpetuals, zero-volume rows, stale prices and unit mismatches are excluded; gold tokens priced per gram are converted to troy ounces. Token volume is CMC's rolling 24-hour figure.
@@ -38,7 +65,10 @@ Ethereum `sUSDat`/`STRC` hourly (`susdat-strc-hourly.csv`): starts with the same
 - **Nasdaq `STRC` IPO-to-date closure baseline (`strc-closure-gaps.csv`, `strc-closure-summary.csv`):** 77 weekend and holiday regular-session close-to-reopen gaps (`2025-07-30` to `2026-12-22`, `closed_days >= 2`, `log_gap_std_pct = 1.1562%`, `9/77 > 100 bps`, `1/77 > 300 bps`, `1/77 > 420 bps`) from the Yahoo Finance Chart API (`split-adjusted`, unadjusted for cash dividends, same convention as `nyse-closure-gaps.csv`), produced by `scripts/export_morpho_susdat_strc_gaps.py` in `wuhuplus-svg/uniswap-session-pricing` (commit `dd11114`).
 - **Kamino's timestamp stays fresh even when its value does not move.** `oracle_frozen` marks readings where Kamino's value was unchanged for 8+ readings while tokens moved more than 0.5%. Read `oracle_age_s` for Solana with that in mind.
 - `market_open` uses an NYSE calendar with holidays and early closes (gold has its own schedule).
-- This is a price gap, not an exit price: tokenised-stock markets are thin, and volume or liquidity weighting is not depth. QQQ is Solana-only because there is no Chainlink QQQ feed on Arbitrum.
+- This is a price gap, not an exit price: tokenised-stock markets are thin, and volume or liquidity weighting is not depth. QQQ is only in the Solana and X Layer files because there is no Chainlink QQQ feed on Arbitrum.
+- **X Layer xStocks & Chainlink series (`x-layer-readings.csv`, `x-layer-daily.csv`):** One reading every 900 blocks (15 minutes; X Layer makes one block per second) from block `76,363,764` (`2026-11-20T00:00:00Z`) to `79,559,664` (`2026-12-26T23:45:00Z`). Each block is read with one `Multicall3` call, so all values in a row come from the same block. The full export was run on `rpc.xlayer.tech` and `xlayer.drpc.org`, and the files are byte-identical. `token_price_usd` is the pool's spot price (`slot0`), counting 1 `USDG` or 1 `USDC` as $1. `oracle_frozen` marks closed-market readings inside a run of 8 or more readings (`>= 2h`) with the same feed update. `market_open` is regular NYSE hours, with the 26 Nov and 25 Dec holidays and the 13:00 ET closes on 27 Nov and 24 Dec.
+- **X Layer market status:** `marketclock_regime` comes from `MarketClock` (`0x160Dc415902971a7a9B5ade7f43005b36FE5B09b`), a contract run by Curb, the contributor of these files. It follows the issuer's order limits and the exchange calendar, so it can differ from `market_open`: it is also open in the extended and overnight sessions, and shows `CLOSED` for a few minutes when one session hands over to the next. The issuer halted `wTSLAx` twice in the series, on 25 Nov (17:31:42 to 20:04:07 UTC) and on 7 Dec (readings from 12:00 to 13:30 UTC). Five `CLOSED` readings are wrong: `wQQQx` 24 Nov 04:30 and 04:45, `wSPCXx` 24 Nov 06:00, `wNVDAx` 24 Nov 15:15 and `wSPYx` 25 Nov 17:00 UTC. Curb's request to the issuer had timed out, and the contract reads as shut when that happens. This was fixed on 26 Nov, and the readings are left as they were on chain.
+- **X Layer share multipliers:** The feeds price the wrapped token, which is the share price times a multiplier that grows with dividends. When the multiplier changes, the feed is out by that amount until its next update. Three changes fall inside the series: `wNVDAx` +0.1117% (2 Dec 01:30:00Z, feed updated 5 s later), `wSPYx` +0.2274% (18 Dec 03:45:38Z, 53 s) and `wQQQx` +0.1220% (21 Dec 07:00:00Z, 33 s). `wGOOGLx`, not in the series, changed by +0.0540% on Saturday 5 Dec at 01:30:00Z while its feed was frozen, and the feed did not catch up until Monday 7 Dec 01:00:38Z, 47.5 hours later.
 - Produced by `scripts/export-oracle-gaps.mjs` in the RWA Watch (Arbitrum) and RWA Watch Solana projects.
 
-Contributed by @mat (FintechCheck) and @Darkjacob (`wuhuplus-svg`, Base `B20`, Ethereum `sUSDat`/`STRC`, & NYSE/Nasdaq closure baselines). CC BY 4.0, like the rest of `data/`.
+Contributed by @mat (FintechCheck), @Darkjacob (`wuhuplus-svg`, Base `B20`, Ethereum `sUSDat`/`STRC`, & NYSE/Nasdaq closure baselines) and @OoJae (Curb, X Layer xStocks). CC BY 4.0, like the rest of `data/`.
